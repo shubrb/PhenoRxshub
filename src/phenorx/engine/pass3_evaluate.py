@@ -277,6 +277,9 @@ def evaluate_drug_risks(
                     evidence_sources=[str(x) for x in evidence_sources],
                     perpetrator_alternatives=perp_alts,
                     perpetrator_alternative_note=perp_note,
+                    perpetrator_strength=(
+                        effective.perpetrator_strength if perp else None
+                    ),
                     effective_activity_score=effective_activity,
                     baseline_activity_score=baseline_activity,
                 )

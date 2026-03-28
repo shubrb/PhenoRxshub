@@ -61,6 +61,7 @@ class InteractionResult:
     evidence_sources: List[str]
     perpetrator_alternatives: List[str] = field(default_factory=list)
     perpetrator_alternative_note: str = ""
+    perpetrator_strength: Optional[str] = None
     # Optional transparency fields
     effective_activity_score: float | None = None
     baseline_activity_score: float | None = None

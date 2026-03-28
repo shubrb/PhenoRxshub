@@ -49,6 +49,7 @@ def _interaction_to_json(r: InteractionResult) -> Dict[str, Any]:
         "baseline_phenotype": r.baseline_phenotype,
         "effective_phenotype": r.effective_phenotype,
         "perpetrator_drug": r.perpetrator_drug,
+        "perpetrator_strength": r.perpetrator_strength,
         "predicted_aucr": r.predicted_aucr,
         "exposure_classification": r.exposure_classification,
         "clinical_consequence": r.clinical_consequence,
