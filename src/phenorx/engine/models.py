@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 
@@ -59,6 +59,8 @@ class InteractionResult:
     risk_level: str  # "critical" | "high" | "moderate" | "low" | "info"
     alternative_drugs: List[str]
     evidence_sources: List[str]
+    perpetrator_alternatives: List[str] = field(default_factory=list)
+    perpetrator_alternative_note: str = ""
     # Optional transparency fields
     effective_activity_score: float | None = None
     baseline_activity_score: float | None = None

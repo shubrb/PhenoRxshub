@@ -271,6 +271,22 @@
     "data_source": "FDA DDI Table (demo values)",
     "alternative_drugs": [],
     "evidence_sources": []
+  },
+  {
+    "drug_name": "clopidogrel",
+    "enzyme": "CYP2C19",
+    "role": "substrate",
+    "inhibitor_strength": null,
+    "inducer_strength": null,
+    "substrate_sensitivity": "sensitive",
+    "substrate_type": "prodrug",
+    "fm_cyp": 0.85,
+    "aucr_strong_inhibitor": null,
+    "aucr_pm_vs_nm": null,
+    "therapeutic_window": "moderate",
+    "data_source": "FDA label / CPIC clopidogrel–CYP2C19 (demo values)",
+    "alternative_drugs": ["prasugrel", "ticagrelor"],
+    "evidence_sources": ["CYP2C19 required for clopidogrel active metabolite (prodrug activation)"]
   }
 ]
 

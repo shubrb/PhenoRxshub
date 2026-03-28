@@ -45,12 +45,20 @@ def compute_effective_activity(
     enzyme_baselines: Dict[str, EnzymeBaseline],
     drug_matrix: Dict[str, Dict[str, object]],
 ) -> Dict[str, EnzymeEffectiveState]:
+    """
+    For each enzyme defined in INHIBITOR_FACTORS, if the patient has a baseline for that
+    enzyme, apply the strongest co-administered inhibitor on that enzyme independently.
+    """
     results: Dict[str, EnzymeEffectiveState] = {}
 
-    for enzyme, baseline in enzyme_baselines.items():
+    for enzyme in INHIBITOR_FACTORS:
+        baseline = enzyme_baselines.get(enzyme)
+        if baseline is None:
+            continue
+
         dominant_drug, dominant_strength = _strongest_inhibitor_on_list(drug_matrix, enzyme)
 
-        factors = INHIBITOR_FACTORS.get(enzyme, {})
+        factors = INHIBITOR_FACTORS[enzyme]
         factor = factors.get(dominant_strength, 1.0) if dominant_strength is not None else 1.0
 
         if enzyme == "CYP2D6" and dominant_strength == "strong":

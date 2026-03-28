@@ -55,6 +55,8 @@ def _interaction_to_json(r: InteractionResult) -> Dict[str, Any]:
         "risk_level": r.risk_level,
         "alternative_drugs": r.alternative_drugs,
         "evidence_sources": r.evidence_sources,
+        "perpetrator_alternatives": r.perpetrator_alternatives,
+        "perpetrator_alternative_note": r.perpetrator_alternative_note,
     }
 
 
