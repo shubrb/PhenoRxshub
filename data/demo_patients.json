@@ -10,7 +10,12 @@
       { "drug_name": "fluoxetine", "dose_mg": 20, "indication": "depression" },
       { "drug_name": "omeprazole", "dose_mg": 20, "indication": "GERD" },
       { "drug_name": "lisinopril", "dose_mg": 10, "indication": "hypertension" }
-    ]
+    ],
+    "insurance": {
+      "plan_id": "H0028-014",
+      "plan_name": "Humana Gold Plus H0028-014 (HMO)",
+      "plan_type": "medicare"
+    }
   },
   {
     "patient_id": "PT-DEMO-002",
@@ -25,7 +30,12 @@
       { "drug_name": "codeine", "dose_mg": 30, "indication": "chronic back pain" },
       { "drug_name": "omeprazole", "dose_mg": 20, "indication": "GERD" },
       { "drug_name": "lisinopril", "dose_mg": 10, "indication": "hypertension" }
-    ]
+    ],
+    "insurance": {
+      "plan_id": "S1030-001",
+      "plan_name": "BlueRx Enhanced Plus (PDP)",
+      "plan_type": "medicare"
+    }
   }
 ]
 
