@@ -81,8 +81,6 @@ class FormularyEntry:
     tier: Optional[int]       # 1=generic, 2=preferred brand, 3=non-preferred, 4=specialty
     tier_label: Optional[str]
     prior_auth_required: bool
-    estimated_copay: Optional[float]
-    copay_currency: str = "USD"
 
 
 @dataclass(frozen=True)
@@ -92,7 +90,6 @@ class RankedAlternative:
     tier: Optional[int]
     tier_label: Optional[str]
     prior_auth_required: bool
-    estimated_copay: Optional[float]
     affordability_rank: int  # 1 = most affordable
 
 
@@ -102,4 +99,3 @@ class AffordabilityResult:
     enzyme_name: str
     risk_level: str
     ranked_alternatives: List[RankedAlternative]
-

@@ -96,7 +96,6 @@ class MockFormularyService(FormularyService):
                 tier=None,
                 tier_label="Not on Formulary",
                 prior_auth_required=False,
-                estimated_copay=None,
             )
         return FormularyEntry(
             drug_name=drug_name,
@@ -104,7 +103,6 @@ class MockFormularyService(FormularyService):
             tier=entry["tier"],
             tier_label=entry["tier_label"],
             prior_auth_required=entry["prior_auth"],
-            estimated_copay=entry["copay"],
         )
 
 

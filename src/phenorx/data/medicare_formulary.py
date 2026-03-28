@@ -8,17 +8,6 @@ from phenorx.engine.models import FormularyEntry
 from phenorx.data.formulary_service import FormularyService, MockFormularyService
 from phenorx.data.rxnorm_service import RxNormService
 
-# Standard Medicare Part D tier copay midpoints (used as estimates).
-# CMS sets statutory maximums; actual plan copays vary within these ranges.
-_TIER_COPAY: dict[int, float] = {
-    1: 3.0,    # Preferred Generic     ($0–$5)
-    2: 10.0,   # Generic               ($5–$15)
-    3: 42.0,   # Preferred Brand       ($30–$50)
-    4: 90.0,   # Non-Preferred Brand   ($80–$100)
-    5: 0.0,    # Specialty             (25–33% coinsurance — amount varies too much to estimate)
-    6: 3.0,    # Select Care (some MA plans use tier 6 for preferred generics)
-}
-
 _TIER_LABEL: dict[int, str] = {
     1: "Preferred Generic",
     2: "Generic",
@@ -67,7 +56,6 @@ class MedicareFormularyService(FormularyService):
                 tier=None,
                 tier_label="Not on Formulary",
                 prior_auth_required=False,
-                estimated_copay=None,
             )
 
         row = self._lookup_formulary(formulary_id, clinical_rxcuis)
@@ -78,7 +66,6 @@ class MedicareFormularyService(FormularyService):
                 tier=None,
                 tier_label="Not on Formulary",
                 prior_auth_required=False,
-                estimated_copay=None,
             )
 
         tier, prior_auth = row
@@ -88,7 +75,6 @@ class MedicareFormularyService(FormularyService):
             tier=tier,
             tier_label=_TIER_LABEL.get(tier, f"Tier {tier}") if tier else None,
             prior_auth_required=bool(prior_auth),
-            estimated_copay=_TIER_COPAY.get(tier) if tier else None,
         )
 
     def get_plan_name(self, plan_id: str) -> Optional[str]:

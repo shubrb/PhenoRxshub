@@ -41,7 +41,6 @@ export interface RankedAlternative {
   tier: number | null
   tier_label: string | null
   prior_auth_required: boolean
-  estimated_copay: number | null
 }
 
 export interface AffordabilityResult {

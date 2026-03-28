@@ -116,12 +116,12 @@ def _coverage_for_drug(
         "covered": fe.covered,
         "tierLevel": tier,
         "tierName": fe.tier_label,
-        "copayPreferred": fe.estimated_copay,
+        "copayPreferred": None,
         "coinsurancePreferred": None,
         "priorAuthRequired": fe.prior_auth_required,
         "stepTherapyRequired": False,
         "quantityLimitApplies": False,
-        "estimatedMonthlyCost": float(fe.estimated_copay) if fe.estimated_copay is not None else None,
+        "estimatedMonthlyCost": None,
     }
 
 
@@ -156,11 +156,6 @@ def insurance_screen(req: InsuranceScreenRequest) -> Dict[str, Any]:
         seen.add(name)
         drug_coverages.append(_coverage_for_drug(name, plan_id, svc))
 
-    total = 0.0
-    for dc in drug_coverages:
-        if dc["estimatedMonthlyCost"] is not None:
-            total += dc["estimatedMonthlyCost"]
-
     alt_savings: List[Dict[str, Any]] = []
     for aff in pipeline_result.get("affordability") or []:
         ranked = aff.get("ranked_alternatives") or []
@@ -169,17 +164,13 @@ def insurance_screen(req: InsuranceScreenRequest) -> Dict[str, Any]:
         orig = aff["interaction_drug"]
         best = ranked[0]
         alt_name = best["drug_name"]
-        orig_fe = svc.lookup(orig, plan_id)
-        alt_fe = svc.lookup(alt_name, plan_id)
-        oc = orig_fe.estimated_copay or 0.0
-        ac = alt_fe.estimated_copay or 0.0
         alt_savings.append(
             {
                 "originalDrug": orig,
                 "alternativeDrug": alt_name,
-                "originalCost": float(oc),
-                "alternativeCost": float(ac),
-                "monthlySavings": round(float(oc) - float(ac), 2),
+                "originalCost": None,
+                "alternativeCost": None,
+                "monthlySavings": None,
             }
         )
 
@@ -191,7 +182,7 @@ def insurance_screen(req: InsuranceScreenRequest) -> Dict[str, Any]:
             "planType": req.plan.planType,
         },
         "drugCoverages": drug_coverages,
-        "totalEstimatedMonthlyCost": round(total, 2),
+        "totalEstimatedMonthlyCost": None,
         "alternativeSavings": alt_savings,
     }
 

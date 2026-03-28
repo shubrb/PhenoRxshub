@@ -158,6 +158,20 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [activeView, hasAnalyzed])
 
+  const activeIndex = VIEW_ORDER.indexOf(activeView)
+  const canGoBack = hasAnalyzed && activeIndex > 0
+  const canGoNext = hasAnalyzed && activeIndex >= 0 && activeIndex < VIEW_ORDER.length - 1
+
+  const goBack = useCallback(() => {
+    if (!canGoBack) return
+    setActiveView(VIEW_ORDER[activeIndex - 1])
+  }, [activeIndex, canGoBack])
+
+  const goNext = useCallback(() => {
+    if (!canGoNext) return
+    setActiveView(VIEW_ORDER[activeIndex + 1])
+  }, [activeIndex, canGoNext])
+
   return (
     <div className="min-h-screen bg-[var(--gray-50)] pb-8 pt-[7.5rem]">
       <NavBar onLoadDemo={handleDemoPatient} />
@@ -208,6 +222,27 @@ export default function App() {
           summaryText={summaryText}
           insurance={insuranceResult}
         />
+      )}
+
+      {hasAnalyzed && (
+        <div className="mx-auto mt-6 flex max-w-[1280px] items-center justify-between px-4">
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={!canGoBack}
+            className="rounded-full border border-[var(--gray-200)] bg-white px-5 py-2 text-sm font-semibold text-[var(--navy)] shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={!canGoNext}
+            className="rounded-full bg-[var(--navy)] px-5 py-2 text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {activeView === 'matrix' ? 'Go to Summary' : 'Next'}
+          </button>
+        </div>
       )}
     </div>
   )

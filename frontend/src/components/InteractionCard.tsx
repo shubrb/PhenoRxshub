@@ -1,12 +1,8 @@
-import { ArrowRight } from 'lucide-react'
 import type {
   AffordabilityResult,
-  DrugCoverage,
-  InsuranceScreeningResult,
   InteractionResult,
 } from '../types'
 import { DrugChip } from './DrugChip'
-import { TierBadge } from './TierBadge'
 
 function riskStyles(level: string) {
   const l = level.toLowerCase()
@@ -31,15 +27,6 @@ function riskStyles(level: string) {
   return { bg: 'var(--gray-500)', text: 'white', border: 'var(--gray-500)', pulse: false }
 }
 
-function coverageFor(
-  drug: string,
-  list: DrugCoverage[] | undefined
-): DrugCoverage | undefined {
-  if (!list) return undefined
-  const d = drug.toLowerCase()
-  return list.find((x) => x.drugName.toLowerCase() === d)
-}
-
 function affordabilityFor(
   drug: string,
   aff: AffordabilityResult[] | undefined
@@ -51,20 +38,13 @@ function affordabilityFor(
 
 type Props = {
   interaction: InteractionResult
-  insurance: InsuranceScreeningResult | null
   affordability: AffordabilityResult[] | undefined
 }
 
-export function InteractionCard({ interaction, insurance, affordability }: Props) {
+export function InteractionCard({ interaction, affordability }: Props) {
   const rs = riskStyles(interaction.risk_level)
   const affRow = affordabilityFor(interaction.drug_name, affordability)
-  const topAlt = affRow?.ranked_alternatives?.[0]
-  const covDrug = coverageFor(interaction.drug_name, insurance?.drugCoverages)
-  const covAlt = topAlt ? coverageFor(topAlt.drug_name, insurance?.drugCoverages) : undefined
-
-  const savingsEntry = insurance?.alternativeSavings.find(
-    (s) => s.originalDrug.toLowerCase() === interaction.drug_name.toLowerCase()
-  )
+  const rankedAlternatives = affRow?.ranked_alternatives ?? []
 
   const perp = interaction.perpetrator_drug
   const strength = interaction.perpetrator_strength || ''
@@ -133,20 +113,53 @@ export function InteractionCard({ interaction, insurance, affordability }: Props
             <h3 className="mb-2 text-xs font-bold text-[var(--gray-800)]">
               Alternative Medications
             </h3>
-            <div className="flex flex-wrap gap-2">
-              {(interaction.alternative_drugs || []).map((d) => {
-                const c = coverageFor(d, insurance?.drugCoverages)
-                const sub =
-                  insurance && c?.estimatedMonthlyCost != null
-                    ? `$${c.estimatedMonthlyCost}/mo`
-                    : undefined
+            <div className="space-y-2">
+              {(rankedAlternatives.length > 0
+                ? rankedAlternatives
+                : (interaction.alternative_drugs || []).map((drug_name, index) => ({
+                    drug_name,
+                    affordability_rank: index + 1,
+                    covered: false,
+                    tier: null,
+                    tier_label: null,
+                    prior_auth_required: false,
+                  }))
+              ).map((alt) => {
+                const parts = []
+                if (alt.covered) {
+                  parts.push(alt.tier != null ? `Tier ${alt.tier}` : 'Covered')
+                } else {
+                  parts.push('Not covered')
+                }
+                if (alt.prior_auth_required) parts.push('PA')
                 return (
-                  <DrugChip
-                    key={d}
-                    label={d}
-                    sub={sub}
-                    showCostDimmed={!!sub}
-                  />
+                  <div
+                    key={alt.drug_name}
+                    className="flex items-center justify-between rounded-xl border border-[var(--gray-200)] bg-white px-4 py-3 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--navy)] text-xs font-bold text-white">
+                        {alt.affordability_rank}
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-[var(--gray-800)]">
+                          {alt.drug_name}
+                        </div>
+                        <div className="text-xs text-[var(--gray-500)]">
+                          {parts.join(' · ')}
+                        </div>
+                      </div>
+                    </div>
+                    {alt.covered ? (
+                      <span className="rounded-full bg-[var(--safe-green-bg)] px-3 py-1 text-xs font-bold text-[var(--safe-green)]">
+                        Covered
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-[var(--critical-red-bg)] px-3 py-1 text-xs font-bold text-[var(--critical-red)]">
+                        Not covered
+                      </span>
+                    )}
+                  </div>
                 )
               })}
             </div>
@@ -165,62 +178,6 @@ export function InteractionCard({ interaction, insurance, affordability }: Props
           )}
         </div>
       </section>
-
-      {insurance && covDrug && (
-        <section className="mt-4 flex flex-col gap-4 border-t border-[var(--gray-200)] pt-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs text-[var(--gray-500)]">Current</p>
-            <p className="mt-1 text-sm font-bold text-[var(--gray-800)]">
-              {interaction.drug_name} | <TierBadge tier={covDrug.tierLevel} /> |{' '}
-              {covDrug.estimatedMonthlyCost != null
-                ? `$${covDrug.estimatedMonthlyCost}/mo`
-                : '—'}
-              {covDrug.priorAuthRequired && (
-                <span className="ml-2 rounded bg-[var(--high-amber-bg)] px-1 text-[10px] font-bold text-[var(--high-amber)]">
-                  PA
-                </span>
-              )}
-              {covDrug.stepTherapyRequired && (
-                <span className="ml-2 rounded bg-blue-100 px-1 text-[10px] font-bold text-[var(--accent-blue)]">
-                  ST
-                </span>
-              )}
-            </p>
-          </div>
-          <ArrowRight className="hidden text-[var(--gray-400)] md:block" />
-          <div>
-            <p className="text-xs text-[var(--gray-500)]">Recommended</p>
-            {topAlt && covAlt ? (
-              <p className="mt-1 text-sm font-bold text-[var(--gray-800)]">
-                {topAlt.drug_name} | <TierBadge tier={covAlt.tierLevel} /> |{' '}
-                {covAlt.estimatedMonthlyCost != null
-                  ? `$${covAlt.estimatedMonthlyCost}/mo`
-                  : '—'}
-                {savingsEntry && (
-                  <span
-                    className={`ml-2 text-sm font-bold ${
-                      savingsEntry.monthlySavings >= 0
-                        ? 'text-[var(--savings-green)]'
-                        : 'text-[var(--cost-increase-red)]'
-                    }`}
-                  >
-                    {savingsEntry.monthlySavings >= 0
-                      ? `Save $${savingsEntry.monthlySavings}/mo`
-                      : `+$${Math.abs(savingsEntry.monthlySavings)}/mo`}
-                  </span>
-                )}
-                {!covAlt.covered && (
-                  <span className="ml-2 rounded bg-[var(--critical-red-bg)] px-2 text-xs font-bold text-[var(--cost-increase-red)]">
-                    Not Covered
-                  </span>
-                )}
-              </p>
-            ) : (
-              <p className="text-sm text-[var(--gray-500)]">—</p>
-            )}
-          </div>
-        </section>
-      )}
     </article>
   )
 }

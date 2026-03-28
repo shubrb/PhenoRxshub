@@ -69,7 +69,6 @@ def _ranked_alternative_to_json(r: RankedAlternative) -> Dict[str, Any]:
         "tier": r.tier,
         "tier_label": r.tier_label,
         "prior_auth_required": r.prior_auth_required,
-        "estimated_copay": r.estimated_copay,
     }
 
 
@@ -147,4 +146,3 @@ def load_default_allele_map(processed_dir: str | Path) -> Optional[Dict[str, Dic
 def load_default_knowledge_base(repo_root: str | Path) -> Dict[Any, Any]:
     kb_path = Path(repo_root) / "data" / "knowledge_base.json"
     return load_knowledge_base(kb_path)
-

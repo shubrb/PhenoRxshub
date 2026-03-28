@@ -34,6 +34,10 @@ export function DischargeSummary({ patientId, summaryText, insurance }: Props) {
     month: 'long',
     day: 'numeric',
   })
+  const hasCostData =
+    insurance != null &&
+    insurance.totalEstimatedMonthlyCost != null &&
+    insurance.alternativeSavings.some((s) => s.monthlySavings != null)
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-8">
@@ -54,7 +58,7 @@ export function DischargeSummary({ patientId, summaryText, insurance }: Props) {
         </div>
         <div className="prose max-w-none">{renderSummaryMarkdown(summaryText)}</div>
       </div>
-      {insurance && (
+      {hasCostData && insurance && (
         <div className="mt-4">
           <CostFooter insurance={insurance} />
         </div>

@@ -14,8 +14,8 @@ def _affordability_sort_key(item: Tuple[str, FormularyEntry]) -> tuple:
       2. Lower tier number first (tier 1 generic is cheapest)
       3. No prior auth before prior auth required
 
-    Deliberately does not sort by estimated_copay, because current copay values
-    are still heuristics rather than direct CMS beneficiary cost fields.
+    Deliberately does not sort by any cost estimate, because the current
+    affordability pass is based only on real formulary signals.
     """
     _, fe = item
     covered_rank = 0 if fe.covered else 1
@@ -79,7 +79,6 @@ def rank_alternatives_by_affordability(
                 tier=fe.tier,
                 tier_label=fe.tier_label,
                 prior_auth_required=fe.prior_auth_required,
-                estimated_copay=fe.estimated_copay,
                 affordability_rank=i + 1,
             )
             for i, (drug, fe) in enumerate(entries)
