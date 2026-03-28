@@ -70,3 +70,33 @@ EffectiveMap = Dict[str, EnzymeEffectiveState]
 
 JsonDict = Dict[str, Any]
 
+
+@dataclass(frozen=True)
+class FormularyEntry:
+    drug_name: str
+    covered: bool
+    tier: Optional[int]       # 1=generic, 2=preferred brand, 3=non-preferred, 4=specialty
+    tier_label: Optional[str]
+    prior_auth_required: bool
+    estimated_copay: Optional[float]
+    copay_currency: str = "USD"
+
+
+@dataclass(frozen=True)
+class RankedAlternative:
+    drug_name: str
+    covered: bool
+    tier: Optional[int]
+    tier_label: Optional[str]
+    prior_auth_required: bool
+    estimated_copay: Optional[float]
+    affordability_rank: int  # 1 = most affordable
+
+
+@dataclass(frozen=True)
+class AffordabilityResult:
+    interaction_drug: str
+    enzyme_name: str
+    risk_level: str
+    ranked_alternatives: List[RankedAlternative]
+

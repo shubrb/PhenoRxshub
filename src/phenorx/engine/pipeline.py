@@ -1,14 +1,15 @@
 from __future__ import annotations
 
-from pathlib import Path
 import json
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from .genotype_parser import genotype_to_activity
 from .pass1_classify import classify_medications
 from .pass2_phenoconvert import compute_effective_activity
 from .pass3_evaluate import evaluate_drug_risks
-from .models import EnzymeEffectiveState, EnzymeBaseline, DrugClassificationCell, InteractionResult
+from .pass4_affordability import rank_alternatives_by_affordability
+from .models import AffordabilityResult, EnzymeEffectiveState, EnzymeBaseline, DrugClassificationCell, InteractionResult, RankedAlternative
 from phenorx.data.knowledge_base_loader import load_knowledge_base
 
 
@@ -57,26 +58,61 @@ def _interaction_to_json(r: InteractionResult) -> Dict[str, Any]:
     }
 
 
+def _ranked_alternative_to_json(r: RankedAlternative) -> Dict[str, Any]:
+    return {
+        "drug_name": r.drug_name,
+        "affordability_rank": r.affordability_rank,
+        "covered": r.covered,
+        "tier": r.tier,
+        "tier_label": r.tier_label,
+        "prior_auth_required": r.prior_auth_required,
+        "estimated_copay": r.estimated_copay,
+    }
+
+
+def _affordability_result_to_json(a: AffordabilityResult) -> Dict[str, Any]:
+    return {
+        "interaction_drug": a.interaction_drug,
+        "enzyme_name": a.enzyme_name,
+        "risk_level": a.risk_level,
+        "ranked_alternatives": [_ranked_alternative_to_json(r) for r in a.ranked_alternatives],
+    }
+
+
 def run_pipeline(
     patient: Dict[str, Any],
     knowledge_base: Dict[Any, Any],
     *,
     allele_function_map: Optional[Dict[str, Dict[str, float]]] = None,
+    cms_db_path: Optional[Path] = None,
+    rxnorm_cache_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """
-    Orchestrates the three-pass pipeline and returns outputs for:
+    Orchestrates the four-pass pipeline and returns outputs for:
       1) Enzyme Activity Dashboard
       2) Drug Classification Matrix
       3) Interaction Report
+      4) Affordability-Ranked Alternatives
+
+    For Medicare / Medicare Advantage patients, pass cms_db_path and
+    rxnorm_cache_path (built by scripts/build_cms_formulary.py) to get
+    real formulary data instead of mock data.
     """
     genotypes = patient.get("genotypes") or {}
     medications = patient.get("medications") or []
+    insurance = patient.get("insurance") or None
 
     enzyme_baselines = genotype_to_activity(genotypes, allele_function_map=allele_function_map)
     drug_matrix = classify_medications(medications, knowledge_base)
     effective_enzymes = compute_effective_activity(enzyme_baselines, drug_matrix)
     interactions = evaluate_drug_risks(
         drug_matrix=drug_matrix, effective_enzymes=effective_enzymes, enzyme_baselines=enzyme_baselines
+    )
+    affordability = rank_alternatives_by_affordability(
+        interactions,
+        insurance,
+        cms_db_path=cms_db_path,
+        rxnorm_cache_path=rxnorm_cache_path,
     )
 
     enzyme_dashboard = {enzyme: _enzyme_effective_to_json(state) for enzyme, state in effective_enzymes.items()}
@@ -85,12 +121,14 @@ def run_pipeline(
         drug_matrix_json[drug_name] = {enzyme: _cell_to_json(cell) for enzyme, cell in enzyme_map.items()}
 
     interactions_json = [_interaction_to_json(r) for r in interactions]
+    affordability_json = [_affordability_result_to_json(a) for a in affordability]
 
     return {
         "patient_id": patient.get("patient_id"),
         "enzyme_dashboard": enzyme_dashboard,
         "drug_matrix": drug_matrix_json,
         "interactions": interactions_json,
+        "affordability": affordability_json,
     }
 
 
