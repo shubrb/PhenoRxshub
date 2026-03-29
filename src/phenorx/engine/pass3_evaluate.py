@@ -1,14 +1,66 @@
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 from .models import EnzymeBaseline, EnzymeEffectiveState, InteractionResult
 
 
 RISK_ORDER = {"critical": 0, "high": 1, "moderate": 2, "low": 3, "info": 4}
 
+# MVP: (perpetrator drug lowercased, enzyme) -> (alternatives, note)
+_PERPETRATOR_SWAP_BY_ENZYME: Dict[tuple[str, str], Tuple[List[str], str]] = {
+    (
+        "fluoxetine",
+        "CYP2D6",
+    ): (
+        ["sertraline", "escitalopram", "citalopram"],
+        "Consider replacing fluoxetine with a CYP2D6-neutral SSRI to resolve interaction without changing the affected medication.",
+    ),
+    (
+        "paroxetine",
+        "CYP2D6",
+    ): (
+        ["sertraline", "escitalopram", "citalopram"],
+        "Consider replacing paroxetine with a CYP2D6-neutral SSRI to resolve interaction without changing the affected medication.",
+    ),
+    (
+        "bupropion",
+        "CYP2D6",
+    ): (
+        ["sertraline", "escitalopram", "citalopram", "venlafaxine"],
+        "Consider replacing bupropion with a CYP2D6-neutral antidepressant to resolve interaction.",
+    ),
+    (
+        "omeprazole",
+        "CYP2C19",
+    ): (
+        ["pantoprazole"],
+        "Consider replacing omeprazole with pantoprazole (CYP2C19-neutral PPI) to reduce interaction.",
+    ),
+    (
+        "duloxetine",
+        "CYP2D6",
+    ): (
+        ["venlafaxine", "desvenlafaxine"],
+        "Consider replacing duloxetine with a CYP2D6-neutral SNRI.",
+    ),
+}
 
-def exposure_classification_from_aucr(aucr: float) -> str:
+
+def _perpetrator_swap(
+    perpetrator_drug: Optional[str], inhibited_enzyme: str
+) -> Tuple[List[str], str]:
+    if not perpetrator_drug:
+        return [], ""
+    key = (perpetrator_drug.strip().lower(), inhibited_enzyme)
+    row = _PERPETRATOR_SWAP_BY_ENZYME.get(key)
+    if row is None:
+        return [], ""
+    alts, note = row
+    return list(alts), note
+
+
+def _exposure_classification_active_drug(aucr: float) -> str:
     if aucr >= 5.0:
         return "Very significantly increased (~5x)"
     if 2.0 <= aucr < 5.0:
@@ -22,6 +74,23 @@ def exposure_classification_from_aucr(aucr: float) -> str:
     if 0.20 <= aucr < 0.50:
         return "Significantly decreased (0.2-<0.5x)"
     return "Very significantly decreased (<0.2x)"
+
+
+def exposure_classification_from_aucr(aucr: float, substrate_type: str | None = None) -> str:
+    """
+    Human-readable exposure band. For prodrugs, high parent AUCR reflects impaired activation
+    (efficacy risk), not toxicity from increased active drug exposure.
+    """
+    st = substrate_type or "active_drug"
+    if st == "prodrug":
+        if aucr >= 5.0:
+            return "Prodrug activation blocked; zero or near-zero conversion to active metabolite"
+        if 2.0 <= aucr < 5.0:
+            return "Prodrug activation severely impaired; substantially reduced conversion to active metabolite"
+        if 1.25 <= aucr < 2.0:
+            return "Prodrug activation moderately impaired; reduced conversion to active metabolite"
+        return _exposure_classification_active_drug(aucr)
+    return _exposure_classification_active_drug(aucr)
 
 
 def predicted_aucr(
@@ -123,6 +192,10 @@ def evaluate_drug_risks(
     effective_enzymes: Dict[str, EnzymeEffectiveState],
     enzyme_baselines: Dict[str, EnzymeBaseline],
 ) -> List[InteractionResult]:
+    """
+    Evaluate each medication against every enzyme column in the classification matrix where
+    the drug is a substrate (no single-enzyme filter; all enzymes are considered).
+    """
     results: List[InteractionResult] = []
 
     for drug_name, enzyme_map in drug_matrix.items():
@@ -152,9 +225,11 @@ def evaluate_drug_risks(
                 fm_cyp=fm,
             )
 
-            exposure_class = exposure_classification_from_aucr(aucr)
+            exposure_class = exposure_classification_from_aucr(aucr, substrate_type)
             tw = getattr(cell, "therapeutic_window", None)
             perp = effective.dominant_perpetrator_drug
+
+            perp_alts, perp_note = _perpetrator_swap(perp, enzyme_name)
 
             # Risk level: special prodrug "activity reduced >50%"
             risk = None
@@ -200,6 +275,11 @@ def evaluate_drug_risks(
                     risk_level=risk,
                     alternative_drugs=[str(x) for x in alternative_drugs],
                     evidence_sources=[str(x) for x in evidence_sources],
+                    perpetrator_alternatives=perp_alts,
+                    perpetrator_alternative_note=perp_note,
+                    perpetrator_strength=(
+                        effective.perpetrator_strength if perp else None
+                    ),
                     effective_activity_score=effective_activity,
                     baseline_activity_score=baseline_activity,
                 )
